@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عامين معاك يا إلهام</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --rose: #c9706a;
+    --blush: #f2d4d0;
+    --cream: #fdf6f0;
+    --deep: #3d1f1a;
+    --gold: #c9a96e;
+    --muted: #8a5a54;
+  }
+
+  body {
+    background: var(--cream);
+    font-family: 'Cairo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ========== LOCK SCREEN ========== */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: var(--deep);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  #lockScreen.unlocked {
+    opacity: 0;
+    transform: scale(1.05);
+    pointer-events: none;
+  }
+
+  .lock-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 40%, #5c2a26 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 70%, #2a1510 0%, transparent 50%);
+  }
+
+  .petals-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .petal {
+    position: absolute;
+    width: 6px;
+    height: 10px;
+    background: var(--rose);
+    border-radius: 50% 0 50% 0;
+    opacity: 0.15;
+    animation: fall linear infinite;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 0.2; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+
+  .lock-content {
+    position: relative;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .lock-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .lock-title {
+    font-family: 'Amiri', serif;
+    color: var(--blush);
+    font-size: 1.6rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: 1px;
+  }
+
+  .lock-subtitle {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 2.5rem;
+    letter-spacing: 2px;
+  }
+
+  .date-input-row {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .date-box {
+    width: 52px;
+    height: 64px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(201,112,106,0.3);
+    border-radius: 12px;
+    color: var(--blush);
+    font-size: 1.4rem;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+    transition: all 0.3s;
+    letter-spacing: 2px;
+  }
+
+  .date-box:focus {
+    border-color: var(--rose);
+    background: rgba(201,112,106,0.1);
+    box-shadow: 0 0 20px rgba(201,112,106,0.2);
+  }
+
+  .date-separator {
+    color: var(--rose);
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    font-weight: 300;
+  }
+
+  .date-hint {
+    color: rgba(138,90,84,0.7);
+    font-size: 0.72rem;
+    margin-bottom: 1.5rem;
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .date-hint span { width: 52px; text-align: center; display: block; }
+
+  .unlock-btn {
+    background: linear-gradient(135deg, var(--rose), #a0504a);
+    color: white;
+    border: none;
+    padding: 0.85rem 2.5rem;
+    border-radius: 50px;
+    font-size: 0.9rem;
+    font-family: 'Cairo', sans-serif;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(201,112,106,0.3);
+  }
+
+  .unlock-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(201,112,106,0.4);
+  }
+
+  .error-msg {
+    color: #e88;
+    font-size: 0.8rem;
+    margin-top: 1rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+    height: 1.2rem;
+  }
+
+  .error-msg.show { opacity: 1; }
+
+  /* ========== MAIN CONTENT ========== */
+  #mainContent {
+    opacity: 0;
+    transition: opacity 1s ease 0.3s;
+    min-height: 100vh;
+  }
+
+  #mainContent.visible { opacity: 1; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 3rem 2rem;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(201,112,106,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(201,169,110,0.06) 0%, transparent 50%);
+  }
+
+  .floating-hearts {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .fheart {
+    position: absolute;
+    font-size: 1rem;
+    opacity: 0;
+    animation: floatUp ease-in-out infinite;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.5); opacity: 0; }
+    20% { opacity: 0.4; }
+    80% { opacity: 0.2; }
+    100% { transform: translateY(-100vh) scale(1.2); opacity: 0; }
+  }
+
+  .years-badge {
+    font-family: 'Amiri', serif;
+    font-size: 7rem;
+    font-weight: 700;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(201,112,106,0.25);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -55%);
+    pointer-events: none;
+    letter-spacing: -4px;
+    user-select: none;
+  }
+
+  .hero-label {
+    font-size: 0.75rem;
+    letter-spacing: 4px;
+    color: var(--rose);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+
+  .hero-title {
+    font-family: 'Amiri', serif;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    color: var(--deep);
+    text-align: center;
+    line-height: 1.4;
+    position: relative;
+    margin-bottom: 1rem;
+  }
+
+  .hero-title span {
+    color: var(--rose);
+    font-style: italic;
+  }
+
+  .hero-date {
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    margin-bottom: 3rem;
+    position: relative;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-6px); }
+  }
+
+  .scroll-arrow { font-size: 1.2rem; }
+
+  /* DIVIDER */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 2rem;
+    max-width: 600px;
+    margin: 0 auto 3rem;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--rose), transparent);
+  }
+
+  .divider-icon { color: var(--rose); font-size: 1rem; }
+
+  /* LETTER SECTION */
+  .letter-section {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 2rem 2rem 4rem;
+  }
+
+  .section-tag {
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    color: var(--rose);
+    text-align: center;
+    display: block;
+    margin-bottom: 2.5rem;
+    text-transform: uppercase;
+  }
+
+  .letter-card {
+    background: white;
+    border-radius: 20px;
+    padding: 3rem 2.5rem;
+    box-shadow:
+      0 2px 4px rgba(61,31,26,0.04),
+      0 8px 24px rgba(61,31,26,0.06),
+      0 0 0 1px rgba(201,112,106,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .letter-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 120px;
+    height: 120px;
+    background: radial-gradient(circle, rgba(201,112,106,0.08), transparent 70%);
+    border-radius: 0 20px 0 100%;
+  }
+
+  .letter-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle, rgba(201,169,110,0.08), transparent 70%);
+    border-radius: 0 100% 0 20px;
+  }
+
+  .letter-opening {
+    font-family: 'Amiri', serif;
+    font-size: 1.5rem;
+    color: var(--rose);
+    margin-bottom: 1.8rem;
+    font-style: italic;
+  }
+
+  .letter-body {
+    color: var(--deep);
+    font-size: 1rem;
+    line-height: 2.1;
+    font-weight: 300;
+  }
+
+  .letter-body p {
+    margin-bottom: 1.4rem;
+  }
+
+  .letter-body p:last-child { margin-bottom: 0; }
+
+  .letter-highlight {
+    color: var(--rose);
+    font-weight: 600;
+  }
+
+  .letter-closing {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(201,112,106,0.12);
+    font-family: 'Amiri', serif;
+    font-size: 1.1rem;
+    color: var(--muted);
+    font-style: italic;
+    text-align: left;
+  }
+
+  /* STATS */
+  .stats-section {
+    background: var(--deep);
+    padding: 4rem 2rem;
+    text-align: center;
+  }
+
+  .stats-title {
+    font-family: 'Amiri', serif;
+    color: var(--blush);
+    font-size: 1.6rem;
+    margin-bottom: 2.5rem;
+    font-style: italic;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .stat-item {
+    padding: 1.5rem 0.5rem;
+    border: 1px solid rgba(201,112,106,0.2);
+    border-radius: 16px;
+    background: rgba(255,255,255,0.03);
+  }
+
+  .stat-num {
+    font-family: 'Amiri', serif;
+    font-size: 2.2rem;
+    color: var(--rose);
+    display: block;
+    font-weight: 700;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 0.3rem;
+  }
+
+  /* PROMISE */
+  .promise-section {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 4rem 2rem;
+    text-align: center;
+  }
+
+  .promise-card {
+    background: linear-gradient(135deg, var(--rose) 0%, #a0504a 100%);
+    border-radius: 24px;
+    padding: 3rem 2rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .promise-card::before {
+    content: '♡';
+    position: absolute;
+    top: -20px;
+    right: -10px;
+    font-size: 8rem;
+    opacity: 0.08;
+    pointer-events: none;
+  }
+
+  .promise-label {
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    opacity: 0.7;
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+
+  .promise-text {
+    font-family: 'Amiri', serif;
+    font-size: 1.5rem;
+    line-height: 1.8;
+    font-style: italic;
+    margin-bottom: 1.5rem;
+  }
+
+  .promise-sign {
+    font-size: 0.85rem;
+    opacity: 0.75;
+    letter-spacing: 2px;
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+  }
+
+  .footer-heart {
+    color: var(--rose);
+    font-size: 1.2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="lock-bg"></div>
+  <div class="petals-bg" id="petalsBg"></div>
+
+  <div class="lock-content">
+    <div class="lock-icon">🔐</div>
+    <div class="lock-title">هدية خاصة</div>
+    <div class="lock-subtitle">أدخلي تاريخ تعارفنا</div>
+
+    <div class="date-input-row">
+      <input class="date-box" id="dd" maxlength="2" placeholder="DD" inputmode="numeric">
+      <div class="date-separator">/</div>
+      <input class="date-box" id="mm" maxlength="2" placeholder="MM" inputmode="numeric">
+      <div class="date-separator">/</div>
+      <input class="date-box" id="yyyy" maxlength="4" placeholder="YYYY" inputmode="numeric" style="width:72px">
+    </div>
+
+    <div class="date-hint">
+      <span>اليوم</span>
+      <span style="width:52px"></span>
+      <span>الشهر</span>
+      <span style="width:52px"></span>
+      <span>السنة</span>
+    </div>
+
+    <button class="unlock-btn" onclick="tryUnlock()">✦ افتحي الهدية</button>
+    <div class="error-msg" id="errorMsg">❌ التاريخ غلط، حاولي مرة أخرى</div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="mainContent">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="floating-hearts" id="floatingHearts"></div>
+    <div class="years-badge">٢</div>
+
+    <div class="hero-label">✦ ذكرى سنتين ✦</div>
+    <h1 class="hero-title">
+      اليوم كملنا عامين<br>
+      يا <span>إلهام</span>
+    </h1>
+    <div class="hero-date">24 · 04 · 2024 — 24 · 04 · 2026</div>
+
+    <div class="scroll-hint">
+      <span>اقرئي</span>
+      <span class="scroll-arrow">↓</span>
+    </div>
+  </section>
+
+  <!-- LETTER -->
+  <section class="letter-section">
+    <span class="section-tag">✦ رسالة من القلب ✦</span>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-icon">♡</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <div class="letter-card">
+      <div class="letter-opening">إلهام…</div>
+      <div class="letter-body">
+        <p>
+          اليوم كملنا <span class="letter-highlight">عامين</span>…<br>
+          وماشي ساهلين، وماشي كاملين… ولكن <span class="letter-highlight">حقيقيين</span>
+        </p>
+        <p>
+          تخاصمنا بزاف… وجرحنا بعضياتنا مرات<br>
+          وكل مرة كان يبان بحال النهاية…<br>
+          ولكن عمرنا ما مشينا فطريق الفراق
+        </p>
+        <p>
+          علاش؟<br>
+          حيت ببساطة… <span class="letter-highlight">اللي بيني وبينك ماشي لعب</span>
+        </p>
+        <p>
+          أنا ما كنحبش الساهل… ونتِ ماشي سهلة<br>
+          ولكن يمكن هادي هي الحقيقة اللي خلاتنا نصبرو ونكملو
+        </p>
+        <p>
+          ثلاث مرات تلاقينا فـ عامين…<br>
+          وقليلة، بصح كل مرة كانت كتبان ليا <span class="letter-highlight">أقوى من ألف لقاء</span>
+        </p>
+        <p>
+          كنعرفك زوينة… وكنعرفك صعيبة<br>
+          وكنعرف حتى راسي… ماشي ساهل فالتعامل<br>
+          ولكن رغم هاد الشي كامل… <span class="letter-highlight">بقينا</span>
+        </p>
+        <p>
+          وهذا هو الفرق بين حب ديال الهضرة…<br>
+          وحب ديال <span class="letter-highlight">القرار</span>
+        </p>
+        <p>
+          إلهام… أنا ما كنواعدكش بالكمال<br>
+          ولكن كنواعدك بحاجة وحدة:<br>
+          <span class="letter-highlight">غنبقى نحارب على هاد العلاقة… ماشي نهرب منها</span>
+        </p>
+        <p>
+          وقريب غنجي لداركم ندير التعارف<br>
+          ماشي غير زيارة… هادي خطوة راجل باغي يبان فحياتك بوضوح<br>
+          أنا ماشي جاي نضيع الوقت<br>
+          <span class="letter-highlight">أنا جاي نبني… معاك</span>
+        </p>
+        <p>
+          إلا كان شي حاجة تعلمتها فهاد العامين<br>
+          هو أنني <span class="letter-highlight">ما بغيتش حياة فيها نتِ ماشي فيها</span>
+        </p>
+      </div>
+      <div class="letter-closing">بكل قلبي، ♡</div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="stats-section">
+    <div class="stats-title">عامين بالأرقام</div>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-num">730</span>
+        <span class="stat-label">يوم</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">3</span>
+        <span class="stat-label">لقاءات</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">∞</span>
+        <span class="stat-label">ذكريات</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROMISE -->
+  <section class="promise-section">
+    <span class="section-tag">✦ وعد ✦</span>
+    <div class="promise-card">
+      <div class="promise-label">وعدي ليكي</div>
+      <div class="promise-text">
+        "غنبقى نحارب على هاد العلاقة<br>
+        ماشي نهرب منها"
+      </div>
+      <div class="promise-sign">— وقريب نتلاقاو ♡</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span class="footer-heart">♡</span>
+    24 · 04 · 2026
+  </footer>
+
+</div>
+
+<script>
+  // Generate petals
+  const petalsBg = document.getElementById('petalsBg');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (6 + Math.random() * 8) + 's';
+    p.style.animationDelay = (Math.random() * 8) + 's';
+    p.style.width = (4 + Math.random() * 5) + 'px';
+    p.style.height = (6 + Math.random() * 8) + 'px';
+    petalsBg.appendChild(p);
+  }
+
+  // Auto-focus and jump between inputs
+  document.getElementById('dd').addEventListener('input', function() {
+    if (this.value.length >= 2) document.getElementById('mm').focus();
+  });
+  document.getElementById('mm').addEventListener('input', function() {
+    if (this.value.length >= 2) document.getElementById('yyyy').focus();
+  });
+  document.getElementById('yyyy').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') tryUnlock();
+  });
+
+  function tryUnlock() {
+    const dd = document.getElementById('dd').value.trim().padStart(2,'0');
+    const mm = document.getElementById('mm').value.trim().padStart(2,'0');
+    const yyyy = document.getElementById('yyyy').value.trim();
+    const err = document.getElementById('errorMsg');
+
+    if (dd === '24' && mm === '04' && yyyy === '2024') {
+      document.getElementById('lockScreen').classList.add('unlocked');
+      document.getElementById('mainContent').classList.add('visible');
+      setTimeout(() => {
+        document.getElementById('lockScreen').style.display = 'none';
+        spawnHearts();
+      }, 900);
+    } else {
+      err.classList.add('show');
+      document.getElementById('dd').value = '';
+      document.getElementById('mm').value = '';
+      document.getElementById('yyyy').value = '';
+      document.getElementById('dd').focus();
+      setTimeout(() => err.classList.remove('show'), 2500);
+    }
+  }
+
+  function spawnHearts() {
+    const container = document.getElementById('floatingHearts');
+    const hearts = ['♡', '❤', '♥', '✦'];
+    for (let i = 0; i < 20; i++) {
+      const h = document.createElement('div');
+      h.className = 'fheart';
+      h.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+      h.style.left = Math.random() * 100 + '%';
+      h.style.bottom = '0';
+      h.style.color = ['#c9706a','#e8a0a0','#c9a96e','#f2d4d0'][Math.floor(Math.random()*4)];
+      h.style.fontSize = (0.6 + Math.random() * 0.8) + 'rem';
+      h.style.animationDuration = (5 + Math.random() * 6) + 's';
+      h.style.animationDelay = (Math.random() * 4) + 's';
+      container.appendChild(h);
+    }
+  }
+</script>
+</body>
+</html>
